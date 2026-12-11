@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -45,6 +46,13 @@ public class TabMixin {
 
 	private MutableComponent originalText = null;
 
+	@Unique
+	private static final long PING_INTERVAL_MS = 1000L;
+
+	// Starts one interval in the past, so the first ping goes out as soon as the tab list opens.
+	@Unique
+	private long lastPingSent = Util.getMillis() - PING_INTERVAL_MS;
+
 	@Inject(
 			//~ if >=26.1 'render' -> 'extractRenderState'
 			method = "render",
@@ -68,8 +76,12 @@ public class TabMixin {
 		}
 		if (minecraft.player == null || minecraft.getConnection() == null) return;
 		ClientPacketListener connection = Minecraft.getInstance().getConnection();
-		if (connection != null) {connection.send(new ServerboundPingRequestPacket(Util.getMillis()));}
 		String format = Config.footerInfoFormat.get();
+		long now = Util.getMillis();
+		if (connection != null && format.contains("{ping}") && now - lastPingSent >= PING_INTERVAL_MS) {
+			lastPingSent = now;
+			connection.send(new ServerboundPingRequestPacket(now));
+		}
 		MutableComponent infoLine = Placeholder.formatted(format, InfoData.getCurrentPing());
 		MutableComponent footerText;
 		if (this.footer != null) {

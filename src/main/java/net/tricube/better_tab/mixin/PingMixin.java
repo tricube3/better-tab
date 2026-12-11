@@ -16,7 +16,7 @@ public class PingMixin {
 	@Unique
 	private long lastPingUpdateTime = -1;
 	@Unique
-	private final int[] pingSamples = new int[20];
+	private final int[] pingSamples = new int[5];
 	@Unique
 	private int pingSampleIndex = 0;
 	@Unique
